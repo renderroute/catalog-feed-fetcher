@@ -310,6 +310,9 @@ jobs:
           print(f"final status ok={ok} failed={failed} deferred={deferred}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"partial_fail={'true' if failed else 'false'}\n")
+              # Red (and a GitHub email) only when nothing at all was fetched; one store failing
+              # is already reported to the site as a final failure in _failures.json.
+              fh.write(f"all_failed={'true' if failed and not catalogs and ok == 0 else 'false'}\n")
           if not catalogs and failed == 0 and not deferred:
               raise SystemExit("No catalogs written and nothing deferred.")
           PY
@@ -321,4 +324,7 @@ jobs:
           if [ -f .out/_fetch_status.json ]; then
             python -c "import json; print(open('.out/_fetch_status.json',encoding='utf-8').read())"
           fi
-          exit 1
+          if [ "${{ steps.fetch.outputs.all_failed }}" = "true" ]; then
+            echo "::error::Every store failed; nothing was fetched."
+            exit 1
+          fi
